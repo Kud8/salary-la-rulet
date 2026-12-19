@@ -6,8 +6,6 @@ type TeamSectionProps = {
 }
 
 export function TeamSection({ baristas }: TeamSectionProps) {
-  const sortedBaristas = [...baristas].sort((a, b) => a.name.localeCompare(b.name, 'ru'))
-
   return (
     <section className={styles.teamSection}>
       <div className={styles.teamHeader}>
@@ -16,7 +14,7 @@ export function TeamSection({ baristas }: TeamSectionProps) {
       </div>
 
       <ul className={styles.teamList}>
-        {sortedBaristas.map((barista) => {
+        {baristas.map((barista) => {
           const highlight = barista.bonus > 0 ? styles.teamItemHighlight : ''
           return (
             <li key={barista.id} className={`${styles.teamItem} ${highlight}`.trim()}>

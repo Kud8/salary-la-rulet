@@ -1,38 +1,14 @@
 import styles from './RevenueStats.module.css'
-import type { LocationResult } from '../types/payroll'
 import { formatCurrency } from '../utils/payroll'
+import {calcShare, type RevenueStatsData} from '../utils/revenueStats'
+import { formatShare } from '../utils/revenueStats'
 
 type RevenueStatsProps = {
-  results: LocationResult[]
+  data: RevenueStatsData
 }
 
-export function RevenueStats({ results }: RevenueStatsProps) {
-  if (!results.length) return null
-
-  const locationStats = results.map((result) => {
-    const revenue = result.revenueTotal
-    const percentShare = calcShare(result.totals.percent, revenue)
-    const wageShare = calcShare(result.totals.total, revenue)
-    return {
-      id: result.locationId,
-      title: result.locationTitle,
-      revenue,
-      percentShare,
-      wageShare,
-      percentAmount: result.totals.percent,
-      wageAmount: result.totals.total,
-    }
-  })
-
-  const totals = locationStats.reduce(
-    (acc, stat) => {
-      acc.revenue += stat.revenue
-      acc.percent += stat.percentAmount
-      acc.wage += stat.wageAmount
-      return acc
-    },
-    { revenue: 0, percent: 0, wage: 0 },
-  )
+export function RevenueStats({ data }: RevenueStatsProps) {
+  if (!data?.rows.length) return null
 
   return (
     <section className={styles.section}>
@@ -44,11 +20,11 @@ export function RevenueStats({ results }: RevenueStatsProps) {
         <div className={styles.summary}>
           <div>
             <span>Проценты, сеть</span>
-            <strong>{formatShare(calcShare(totals.percent, totals.revenue))}</strong>
+            <strong>{formatShare(calcShare(data.totals.percent, data.totals.revenue))}</strong>
           </div>
           <div>
             <span>ЗП, сеть</span>
-            <strong>{formatShare(calcShare(totals.wage, totals.revenue))}</strong>
+            <strong>{formatShare(calcShare(data.totals.wage, data.totals.revenue))}</strong>
           </div>
         </div>
       </header>
@@ -64,7 +40,7 @@ export function RevenueStats({ results }: RevenueStatsProps) {
             </tr>
           </thead>
           <tbody>
-            {locationStats.map((stat) => (
+            {data.rows.map((stat) => (
               <tr key={stat.id}>
                 <td>{stat.title}</td>
                 <td>{formatCurrency(stat.revenue)}</td>
@@ -77,15 +53,5 @@ export function RevenueStats({ results }: RevenueStatsProps) {
       </div>
     </section>
   )
-}
-
-function calcShare(part: number, whole: number): number | null {
-  if (!whole || !Number.isFinite(whole)) return null
-  return (part / whole) * 100
-}
-
-function formatShare(value: number | null): string {
-  if (value === null) return '—'
-  return `${value.toFixed(1)}%`
 }
 

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './LocationSection.module.css'
 import type { Barista, Location } from '../data/locations'
-import type { LocationResult } from '../types/payroll'
+import type { BaristaBreakdown, LocationResult } from '../types/payroll'
 import { calculateLocationResult, formatCurrency } from '../utils/payroll'
 
 type LocationSectionProps = {
@@ -37,6 +37,28 @@ export function LocationSection({
   const [result, setResult] = useState<LocationResult | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const lastTriggerRef = useRef(triggerToken)
+
+  const orderedRows = useMemo(() => {
+    if (!result) {
+      return []
+    }
+
+    const knownIds = new Set(baristas.map((barista) => barista.id))
+    const rowsMap = new Map(result.rows.map((row) => [row.baristaId, row]))
+
+    const normalized = baristas.map((barista) => {
+      const breakdown = rowsMap.get(barista.id)
+      if (breakdown) {
+        return breakdown
+      }
+
+      return createEmptyBreakdown(barista.id, barista.name)
+    })
+
+    const extras = result.rows.filter((row) => !knownIds.has(row.baristaId))
+
+    return [...normalized, ...extras]
+  }, [result, baristas])
 
   const handleSubmit = async () => {
     if (isLoading) return
@@ -214,7 +236,7 @@ export function LocationSection({
                     </tr>
                   </thead>
                   <tbody>
-                    {result.rows.map((row) => (
+                    {orderedRows.map((row) => (
                       <tr key={row.baristaId}>
                         <td>
                           {row.name}
@@ -240,5 +262,15 @@ export function LocationSection({
       )}
     </section>
   )
+}
+
+function createEmptyBreakdown(baristaId: string, name: string): BaristaBreakdown {
+  return {
+    baristaId,
+    name,
+    base: 0,
+    percent: 0,
+    total: 0,
+  }
 }
 
